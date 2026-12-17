@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d1b"><title>ASTRA SIGNAL AI PRO</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#090d1b;--panel:#111a2d;--line:#24324c;--muted:#91a0ba;--cyan:#53d9ff;--violet:#8d75ff;--green:#32d69a}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#1d2450 0,transparent 38%),var(--bg);color:#f4f7ff;font:15px system-ui,-apple-system,sans-serif;padding:18px 15px 34px}.wrap{max-width:520px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin:8px 0 22px}.brand{font-weight:850;letter-spacing:1.5px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:3px}.badge{border:1px solid #285b58;color:#69e8bf;background:#102b2b;padding:7px 10px;border-radius:20px;font-size:11px}.hero{padding:20px;border:1px solid #293b60;border-radius:22px;background:linear-gradient(135deg,#172746,#171735 75%);box-shadow:0 16px 45px #0005}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:1.8px;font-weight:700}.hero h1{font-size:25px;margin:9px 0 5px}.sub{color:#aab8d0;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.card{background:#111a2d;border:1px solid var(--line);border-radius:16px;padding:14px}.label{font-size:11px;color:var(--muted)}.value{font-size:17px;font-weight:750;margin-top:7px}.section{margin:22px 0 10px;font-weight:750;font-size:15px}.row{display:flex;gap:9px;align-items:center}.select,button{font:inherit;border:1px solid var(--line);background:#121d32;color:#f4f7ff;border-radius:12px;padding:12px;width:100%}button.primary{background:linear-gradient(100deg,#397dff,#7659ed);border:0;font-weight:750;margin-top:12px}button:disabled{opacity:.55}.signal{display:flex;align-items:center;justify-content:space-between}.signal strong{font-size:20px}.muted{color:var(--muted);font-size:12px;line-height:1.5}.notice{border:1px solid #69532a;background:#292316;color:#f4d18a;border-radius:13px;padding:12px;font-size:12px;line-height:1.5;margin-top:14px}.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:18px}.nav button{font-size:11px;padding:10px 4px;color:#c5d0e5}.nav button.active{border-color:#6b65d8;background:#211f4b;color:#fff}.foot{text-align:center;color:#72819c;font-size:10px;margin-top:22px}.pill{display:inline-block;background:#202d48;border-radius:9px;padding:6px 9px;color:#bdc9df;font-size:11px}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="brand">✦ ASTRA <small>SIGNAL AI PRO</small></div><div class="badge" id="connection">● API ПОДКЛЮЧЁН</div></header>
+<section class="hero"><div class="eyebrow">SMART MARKET ANALYSIS</div><h1>Торговая панель</h1><div class="sub">Анализ OTC-котировок · без автоматических сделок</div><div class="grid"><div class="card"><div class="label">ИСТОЧНИК</div><div class="value">Pocket Option OTC</div></div><div class="card"><div class="label">СОСТОЯНИЕ ДАННЫХ</div><div class="value" id="feed">Не подключено</div></div></div></section>
+<div class="section">Параметры анализа</div><div class="row"><select class="select" id="pair"><option value="po.EURUSD_otc">EUR/USD OTC</option></select><select class="select" id="tf"><option value="1m">M1</option><option value="5m">M5</option></select></div>
+<div class="section">Последний результат</div><section class="card"><div class="signal"><div><div class="label">СИГНАЛ</div><strong id="signal">НЕТ ДАННЫХ</strong></div><span class="pill" id="time">—</span></div><p class="muted" id="reason">Подключите защищённый HTTPS API, чтобы получать реальные котировки и расчёты.</p><button class="primary" id="check">Проверить сигнал</button></section>
+<div class="section">Фильтры и индикаторы</div><div class="grid"><div class="card"><div class="label">EMA 9 / 20 / 50 / 200</div><div class="value" id="ema">Ожидают данных</div></div><div class="card"><div class="label">RSI / STOCHASTIC</div><div class="value" id="rsi">Ожидают данных</div></div><div class="card"><div class="label">MACD / ATR</div><div class="value" id="macd">Ожидают данных</div></div><div class="card"><div class="label">BOLLINGER</div><div class="value" id="bollinger">Ожидают данных</div></div></div><div class="section">Диагностика фильтров</div><div class="card"><div id="diagnostics" class="muted">Ожидают проверки</div></div>
+<div class="section">Разделы</div><div class="nav"><button class="active">⌂<br>Главная</button><button>⌁<br>График</button><button>◷<br>История</button><button>⚙<br>Настройки</button></div>
+<div class="notice" id="notice">Данные отображаются по результатам последней проверки. Сигналы не гарантируют результат. Используйте только демо.</div><div class="foot">ASTRA SIGNAL AI PRO · PREVIEW</div>
+</main><script>
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();}
+const apiBase=new URLSearchParams(location.search).get('api');
+document.getElementById('check').addEventListener('click',async()=>{const btn=document.getElementById('check');if(!apiBase){document.getElementById('reason').textContent='API ещё не подключён. Сначала разместите сервер ASTRA на HTTPS и укажите адрес API.';return;}btn.disabled=true;btn.textContent='Загрузка…';try{const r=await fetch(apiBase.replace(/\/$/,'')+'/api/analyze?symbol='+encodeURIComponent(document.getElementById('pair').value)+'&timeframe='+encodeURIComponent(document.getElementById('tf').value));if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();document.getElementById('signal').textContent=d.signal||'НЕТ СИГНАЛА';
+document.getElementById('connection').textContent='● API ПОДКЛЮЧЁН';
+const i=d.indicators||{};
+const fmt=v=>v===undefined||v===null?'—':Number(v).toFixed(6);
+document.getElementById('ema').textContent=
+  '9: '+fmt(i['EMA 9'])+' · 20: '+fmt(i['EMA 20'])+
+  '<br>50: '+fmt(i['EMA 50'])+' · 200: '+fmt(i['EMA 200']);
+document.getElementById('rsi').textContent=
+  'RSI: '+fmt(i.RSI)+'<br>Stochastic: '+fmt(i.Stochastic);
+document.getElementById('macd').textContent=
+  'MACD: '+fmt(i.MACD)+'<br>Signal: '+fmt(i['MACD Signal'])+
+  '<br>ATR: '+fmt(i.ATR);
+document.getElementById('bollinger').textContent=
+  'Upper: '+fmt(i['Bollinger Upper'])+
+  '<br>Middle: '+fmt(i['Bollinger Middle'])+
+  '<br>Lower: '+fmt(i['Bollinger Lower']);
+document.getElementById('diagnostics').textContent=
+  (d.diagnostics||[]).join('\n');
+document.getElementById('notice').textContent=
+  'Последняя проверка: '+(d.data_status||'Данные получены')+
+  '. Результаты индикаторов не гарантируют прибыль. Используйте демо.';
+document.getElementById('reason').textContent=d.reason||'Результат получен';document.getElementById('feed').textContent=d.data_status||'Получено';document.getElementById('time').textContent=new Date().toLocaleTimeString('ru-RU');}catch(e){document.getElementById('reason').textContent='Не удалось получить данные: '+e.message;}finally{btn.disabled=false;btn.textContent='Проверить сигнал';}});
+</script></body></html>
