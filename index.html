@@ -1,100 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d18">
+  <title>ASTRA SIGNAL AI PRO</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#090d18;--card:#121a2b;--line:#26334b;--text:#edf3ff;--muted:#93a4c2;--gold:#e9bd62;--green:#48d6a0;--red:#ff7185}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17233b 0,#090d18 58%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    .wrap{max-width:680px;margin:auto;padding:22px 16px 40px}.top{text-align:center;padding:18px 8px 22px}.logo{font-size:34px;font-weight:900;letter-spacing:5px;color:var(--gold)}.sub{color:var(--muted);font-size:12px;letter-spacing:2px;margin-top:5px}
+    .status{margin:0 auto 16px;text-align:center;color:var(--muted);font-size:13px}.card{background:linear-gradient(145deg,#151f33,#101727);border:1px solid var(--line);border-radius:18px;padding:17px;margin:12px 0;box-shadow:0 10px 30px #0003}
+    label{display:block;color:var(--muted);font-size:12px;margin:0 0 7px}select,button{width:100%;border-radius:12px;padding:14px;background:#0b1220;color:var(--text);border:1px solid #34425d;font:inherit}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.action{margin-top:14px;background:linear-gradient(90deg,#c18d35,#f0ce7b);color:#17120a;border:0;font-weight:800}.action:disabled{opacity:.6}
+    .signal{text-align:center;font-size:25px;font-weight:900;color:var(--gold);padding:10px}.reason{text-align:center;color:var(--muted);line-height:1.5;min-height:24px}
+    .section-title{font-weight:750;margin-bottom:10px}.metric{color:#dce6fa;line-height:1.8;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px;line-height:1.5;white-space:pre-line}
+    .notice{border-left:3px solid var(--gold);padding:9px 11px;color:var(--muted);font-size:12px;line-height:1.5}
+    @media(max-width:360px){.grid{grid-template-columns:1fr}.logo{font-size:29px}}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div class="logo">ASTRA</div>
+    <div class="sub">SIGNAL AI PRO</div>
+  </header>
+  <div class="status" id="connection">● ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ API</div>
+
+  <section class="card">
+    <div class="grid">
+      <div><label for="pair">OTC ИНСТРУМЕНТ</label>
+        <select id="pair">
+          <option value="po.EURUSD_otc">EUR/USD OTC</option>
+          <option value="po.GBPUSD_otc">GBP/USD OTC</option>
+          <option value="po.USDJPY_otc">USD/JPY OTC</option>
+          <option value="po.EURJPY_otc">EUR/JPY OTC</option>
+          <option value="po.AUDUSD_otc">AUD/USD OTC</option>
+          <option value="po.USDCAD_otc">USD/CAD OTC</option>
+          <option value="po.USDCHF_otc">USD/CHF OTC</option>
+          <option value="po.BTCUSD_otc">BTC/USD OTC</option>
+        </select>
+      </div>
+      <div><label for="tf">ТАЙМФРЕЙМ</label>
+        <select id="tf"><option value="1m">M1</option><option value="5m">M5</option></select>
+      </div>
+    </div>
+    <button class="action" id="check" type="button">Проверить сигнал</button>
+  </section>
+
+  <section class="card">
+    <div class="section-title">РЕЗУЛЬТАТ АНАЛИЗА</div>
+    <div class="signal" id="signal">—</div>
+    <div class="reason" id="reason">Выберите инструмент и нажмите «Проверить сигнал».</div>
+  </section>
+
+  <section class="card">
+    <div class="section-title">ИНДИКАТОРЫ</div>
+    <div class="metric" id="ema">EMA 9/20/50/200: —</div>
+    <div class="metric" id="rsi">RSI / Stochastic: —</div>
+    <div class="metric" id="macd">MACD / ATR: —</div>
+    <div class="metric" id="bollinger">Bollinger Bands: —</div>
+  </section>
+
+  <section class="card">
+    <div class="section-title">ДИАГНОСТИКА</div>
+    <div class="muted" id="diagnostics">Пока нет результатов.</div>
+  </section>
+
+  <section class="card">
+    <div class="muted" id="feed">Данные ещё не запрашивались.</div>
+    <div class="muted" id="time"></div>
+    <div class="notice" id="notice">Сигналы не гарантируют прибыль. Сначала проверяйте работу только на демо-счёте. Автоматические сделки не выполняются.</div>
+  </section>
+</main>
 <script>
-const tg = window.Telegram?.WebApp;
+(() => {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const $ = id => document.getElementById(id);
+  if (tg) { tg.ready(); tg.expand(); }
 
-if (tg) {
-  tg.ready();
-  tg.expand();
-}
+  const params = new URLSearchParams(location.search);
+  const apiBase = (params.get('api') || '').replace(/\/+$/, '');
 
-const apiBase = new URLSearchParams(location.search).get('api');
+  const fmt = value => {
+    if (value === undefined || value === null || !Number.isFinite(Number(value))) return '—';
+    return Number(value).toFixed(6);
+  };
 
-document.getElementById('check').addEventListener('click', async () => {
-  const btn = document.getElementById('check');
-  const reason = document.getElementById('reason');
-
-  if (!tg || !tg.initData) {
-    reason.textContent = 'Откройте ASTRA через Telegram, чтобы авторизоваться.';
-    return;
-  }
-
-  if (!apiBase) {
-    reason.textContent = 'API ещё не подключён.';
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = 'Загрузка…';
-
-  try {
-    const url = apiBase.replace(/\/$/, '') +
-      '/api/analyze?symbol=' +
-      encodeURIComponent(document.getElementById('pair').value) +
-      '&timeframe=' +
-      encodeURIComponent(document.getElementById('tf').value);
-
-    const r = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Authorization': 'tma ' + tg.initData
-      }
-    });
-
-    if (r.status === 401 || r.status === 403) {
-      throw new Error('Авторизация Telegram не пройдена');
+  $('check').addEventListener('click', async () => {
+    const btn = $('check');
+    $('reason').textContent = '';
+    if (!tg || !tg.initData) {
+      $('reason').textContent = 'Откройте приложение через Telegram, чтобы пройти авторизацию.';
+      return;
+    }
+    if (!apiBase) {
+      $('reason').textContent = 'API ещё не подключён. Нужна действующая HTTPS-ссылка на API.';
+      return;
     }
 
-    if (!r.ok) throw new Error('HTTP ' + r.status);
+    btn.disabled = true;
+    btn.textContent = 'Загрузка…';
+    $('connection').textContent = '● ПОДКЛЮЧЕНИЕ…';
 
-    const d = await r.json();
+    try {
+      const url = apiBase + '/api/analyze?symbol=' +
+        encodeURIComponent($('pair').value) + '&timeframe=' +
+        encodeURIComponent($('tf').value);
 
-    document.getElementById('signal').textContent =
-      d.signal || 'НЕТ СИГНАЛА';
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: { 'Authorization': 'tma ' + tg.initData }
+      });
+      if (response.status === 401 || response.status === 403) {
+        throw new Error('Telegram не подтвердил авторизацию');
+      }
+      if (!response.ok) throw new Error('Ошибка API: HTTP ' + response.status);
 
-    document.getElementById('connection').textContent =
-      '● API ПОДКЛЮЧЁН';
+      const data = await response.json();
+      $('signal').textContent = data.signal || 'НЕТ СИГНАЛА';
+      $('reason').textContent = data.reason || 'Анализ завершён';
+      $('connection').textContent = '● API ПОДКЛЮЧЁН';
 
-    const i = d.indicators || {};
-    const fmt = v =>
-      v === undefined || v === null ? '—' : Number(v).toFixed(6);
+      const i = data.indicators || {};
+      $('ema').innerHTML = 'EMA 9: ' + fmt(i['EMA 9']) + ' · EMA 20: ' + fmt(i['EMA 20']) +
+        '<br>EMA 50: ' + fmt(i['EMA 50']) + ' · EMA 200: ' + fmt(i['EMA 200']);
+      $('rsi').textContent = 'RSI: ' + fmt(i.RSI) + ' · Stochastic: ' + fmt(i.Stochastic);
+      $('macd').textContent = 'MACD: ' + fmt(i.MACD) + ' · Signal: ' + fmt(i['MACD Signal']) + ' · ATR: ' + fmt(i.ATR);
+      $('bollinger').innerHTML = 'Upper: ' + fmt(i['Bollinger Upper']) +
+        '<br>Middle: ' + fmt(i['Bollinger Middle']) + '<br>Lower: ' + fmt(i['Bollinger Lower']);
 
-    document.getElementById('ema').innerHTML =
-      '9: ' + fmt(i['EMA 9']) + ' · 20: ' + fmt(i['EMA 20']) +
-      '<br>50: ' + fmt(i['EMA 50']) + ' · 200: ' + fmt(i['EMA 200']);
-
-    document.getElementById('rsi').innerHTML =
-      'RSI: ' + fmt(i.RSI) +
-      '<br>Stochastic: ' + fmt(i.Stochastic);
-
-    document.getElementById('macd').innerHTML =
-      'MACD: ' + fmt(i.MACD) +
-      '<br>Signal: ' + fmt(i['MACD Signal']) +
-      '<br>ATR: ' + fmt(i.ATR);
-
-    document.getElementById('bollinger').innerHTML =
-      'Upper: ' + fmt(i['Bollinger Upper']) +
-      '<br>Middle: ' + fmt(i['Bollinger Middle']) +
-      '<br>Lower: ' + fmt(i['Bollinger Lower']);
-
-    document.getElementById('diagnostics').textContent =
-      (d.diagnostics || []).join('\n');
-
-    document.getElementById('notice').textContent =
-      'Последняя проверка: ' + (d.data_status || 'Данные получены') +
-      '. Результаты не гарантируют прибыль. Используйте демо.';
-
-    reason.textContent = d.reason || 'Результат получен';
-
-    document.getElementById('feed').textContent =
-      d.data_status || 'Получено';
-
-    document.getElementById('time').textContent =
-      new Date().toLocaleTimeString('ru-RU');
-
-  } catch (e) {
-    reason.textContent = 'Не удалось получить данные: ' + e.message;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Проверить сигнал';
-  }
-});
-</script></body></html>
+      $('diagnostics').textContent = Array.isArray(data.diagnostics) ? data.diagnostics.join('\n') : 'Диагностика не предоставлена API.';
+      $('feed').textContent = data.data_status || 'Данные получены';
+      $('time').textContent = 'Последняя проверка: ' + new Date().toLocaleTimeString('ru-RU');
+    } catch (error) {
+      $('connection').textContent = '● ОШИБКА ПОДКЛЮЧЕНИЯ';
+      $('reason').textContent = 'Не удалось получить данные: ' + error.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Проверить сигнал';
+    }
+  });
+})();
+</script>
+</body>
+</html>
